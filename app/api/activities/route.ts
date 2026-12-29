@@ -29,7 +29,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const after = Math.floor(Date.now() / 1000) - 90 * 24 * 60 * 60;
+  // Past year, plus a day of slack for timezone offsets
+  const after = Math.floor(Date.now() / 1000) - 366 * 24 * 60 * 60;
   let activities;
   try {
     activities = await fetchActivities(token, after);

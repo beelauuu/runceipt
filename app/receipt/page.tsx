@@ -12,7 +12,7 @@ export default function ReceiptPage() {
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<ReceiptOptions>(DEFAULT_OPTIONS);
 
-  // Effect 1: Fetch activities (past 3 months), seed sport types
+  // Effect 1: Fetch activities (past year), seed sport types
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/activities", { signal: controller.signal })

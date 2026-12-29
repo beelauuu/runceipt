@@ -13,7 +13,9 @@ import {
   speedLabel,
 } from "@/lib/format";
 import { ReceiptOptions } from "@/lib/receiptOptions";
+import { summarizeByMonth } from "@/lib/aggregate";
 import ActivityRow from "./ActivityRow";
+import MonthRow from "./MonthRow";
 import ReceiptBarcode from "./ReceiptBarcode";
 
 interface Props {
@@ -61,9 +63,12 @@ export default function Receipt({ activities, options }: Props) {
   } else if (dateRange === "month") {
     rangeStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     rangeLabel = `Monthly ${activityKind}`;
-  } else {
+  } else if (dateRange === "3months") {
     rangeStart = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     rangeLabel = `3-Month ${activityKind}`;
+  } else {
+    rangeStart = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+    rangeLabel = `Yearly ${activityKind}`;
   }
 
   // Stage 1 — stable aggregates (date + type filter only)
@@ -96,8 +101,11 @@ export default function Receipt({ activities, options }: Props) {
     );
   }
 
-  // Slice for rows
-  const displayed = maxRuns !== null ? displaySet.slice(0, maxRuns) : displaySet;
+  // Slice for rows (the year view shows every month, so max runs doesn't apply)
+  const isYear = dateRange === "year";
+  const displayed =
+    maxRuns !== null && !isYear ? displaySet.slice(0, maxRuns) : displaySet;
+  const months = isYear ? summarizeByMonth(displayed, sortOrder) : [];
 
   // Aggregates from baseSet — stable across min distance / max runs / sort changes
   const totalDistanceM = baseSet.reduce((sum, a) => sum + a.distance, 0);
@@ -179,22 +187,26 @@ export default function Receipt({ activities, options }: Props) {
 
       {/* Column headers */}
       <div className="flex text-xs font-mono font-bold mb-1">
-        <span className="flex-1 mx-1">ACTIVITY</span>
-        <span className="shrink-0 w-14 text-right">DIST</span>
+        <span className="flex-1 mx-1">{isYear ? "MONTH" : "ACTIVITY"}</span>
+        <span className={`shrink-0 ${isYear ? "w-16" : "w-14"} text-right`}>DIST</span>
         {showPace && <span className="shrink-0 w-16 text-right">{isSingleRide ? "SPEED" : "PACE"}</span>}
         {showHeartRate && <span className="shrink-0 w-12 text-right">HR</span>}
       </div>
 
       {/* Activity line items */}
       <div className="mb-2">
-        {displayed.map((activity, i) => (
-          <ActivityRow
-            key={activity.id}
-            activity={activity}
-            index={i}
-            options={rowOptions}
-          />
-        ))}
+        {isYear
+          ? months.map((month) => (
+              <MonthRow key={month.key} month={month} options={rowOptions} />
+            ))
+          : displayed.map((activity, i) => (
+              <ActivityRow
+                key={activity.id}
+                activity={activity}
+                index={i}
+                options={rowOptions}
+              />
+            ))}
         {displaySet.length === 0 && (
           <div className="text-xs text-center text-gray-400 py-2">
             No activities found

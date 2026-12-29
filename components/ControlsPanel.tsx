@@ -43,13 +43,13 @@ export default function ControlsPanel({ activities, options, onChange }: Props) 
           Date Range
         </div>
         <div className="flex gap-1">
-          {(["week", "month", "3months"] as DateRange[]).map((r) => (
+          {(["week", "month", "3months", "year"] as DateRange[]).map((r) => (
             <button
               key={r}
               onClick={() => update({ dateRange: r })}
               className={toggleClass(options.dateRange === r)}
             >
-              {r === "week" ? "Week" : r === "month" ? "Month" : "3 Months"}
+              {r === "week" ? "Week" : r === "month" ? "Month" : r === "3months" ? "3 Months" : "Year"}
             </button>
           ))}
         </div>
@@ -73,23 +73,25 @@ export default function ControlsPanel({ activities, options, onChange }: Props) 
         </div>
       </div>
 
-      {/* Max Runs */}
-      <div>
-        <div className="text-xs text-gray-500 uppercase tracking-wide mb-1.5">
-          Max Runs
+      {/* Max Runs — not applicable to the year view, which lists months */}
+      {options.dateRange !== "year" && (
+        <div>
+          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1.5">
+            Max Runs
+          </div>
+          <div className="flex gap-1">
+            {([null, 10, 20, 50] as (number | null)[]).map((n) => (
+              <button
+                key={n ?? "all"}
+                onClick={() => update({ maxRuns: n })}
+                className={toggleClass(options.maxRuns === n)}
+              >
+                {n === null ? "All" : String(n)}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex gap-1">
-          {([null, 10, 20, 50] as (number | null)[]).map((n) => (
-            <button
-              key={n ?? "all"}
-              onClick={() => update({ maxRuns: n })}
-              className={toggleClass(options.maxRuns === n)}
-            >
-              {n === null ? "All" : String(n)}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* Sort Order */}
       <div>
