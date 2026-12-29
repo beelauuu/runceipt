@@ -1,11 +1,12 @@
 # Runceipt
 
-A "Receiptify for Strava" web app. Connect your Strava account and get a thermal receipt-style summary of your last 30 days of running — shareable as a PNG.
+A "Receiptify for Strava" web app. Connect your Strava account and get a thermal receipt-style summary of your running over the last week, month, 3 months, or year — shareable as a PNG.
 
 ## Features
 
 - Strava OAuth login
 - Lists every run as a line item (date, name, distance)
+- Year view: rolls the last 365 days up into monthly totals
 - Totals: distance, time, elevation
 - Highlights: longest run, fastest pace
 - Download as PNG via html2canvas-pro

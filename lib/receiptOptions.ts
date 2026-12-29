@@ -1,6 +1,6 @@
 export type SortOrder = "date" | "longest" | "fastest";
 export type UnitSystem = "imperial" | "metric";
-export type DateRange = "week" | "month" | "3months";
+export type DateRange = "week" | "month" | "3months" | "year";
 
 export interface ReceiptOptions {
   dateRange: DateRange;           // client-side date filter
