@@ -16,6 +16,16 @@ export interface ReceiptOptions {
   athleteId: number | null;
 }
 
+export const YEAR_DEFAULT_MAX_RUNS = 10;
+
+/** The year range always caps its rows; "All" (null) falls back to the default cap */
+export function effectiveMaxRuns({
+  dateRange,
+  maxRuns,
+}: Pick<ReceiptOptions, "dateRange" | "maxRuns">): number | null {
+  return dateRange === "year" ? maxRuns ?? YEAR_DEFAULT_MAX_RUNS : maxRuns;
+}
+
 export const DEFAULT_OPTIONS: ReceiptOptions = {
   dateRange: "month",
   minDistanceMiles: 0,

@@ -6,7 +6,7 @@ A "Receiptify for Strava" web app. Connect your Strava account and get a thermal
 
 - Strava OAuth login
 - Lists every run as a line item (date, name, distance)
-- Year view: rolls the last 365 days up into monthly totals
+- Year view: your 10, 20, or 50 most recent, longest, or fastest runs from the last 365 days
 - Totals: distance, time, elevation
 - Highlights: longest run, fastest pace
 - Download as PNG via html2canvas-pro

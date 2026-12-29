@@ -1,6 +1,6 @@
 "use client";
 
-import { ReceiptOptions, SortOrder, UnitSystem, DateRange } from "@/lib/receiptOptions";
+import { ReceiptOptions, SortOrder, UnitSystem, DateRange, effectiveMaxRuns } from "@/lib/receiptOptions";
 import { StravaActivity, SUPPORTED_SPORT_TYPES } from "@/lib/strava";
 
 interface Props {
@@ -13,6 +13,11 @@ export default function ControlsPanel({ activities, options, onChange }: Props) 
   const allTypes = [...new Set(activities.map((a) => a.sport_type))]
     .filter((t) => SUPPORTED_SPORT_TYPES.has(t))
     .sort();
+
+  // A year of runs is too long to list in full, so "All" isn't offered there
+  const maxRunsOptions: (number | null)[] =
+    options.dateRange === "year" ? [10, 20, 50] : [null, 10, 20, 50];
+  const activeMaxRuns = effectiveMaxRuns(options);
 
   function update(partial: Partial<ReceiptOptions>) {
     onChange({ ...options, ...partial });
@@ -73,25 +78,23 @@ export default function ControlsPanel({ activities, options, onChange }: Props) 
         </div>
       </div>
 
-      {/* Max Runs — not applicable to the year view, which lists months */}
-      {options.dateRange !== "year" && (
-        <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1.5">
-            Max Runs
-          </div>
-          <div className="flex gap-1">
-            {([null, 10, 20, 50] as (number | null)[]).map((n) => (
-              <button
-                key={n ?? "all"}
-                onClick={() => update({ maxRuns: n })}
-                className={toggleClass(options.maxRuns === n)}
-              >
-                {n === null ? "All" : String(n)}
-              </button>
-            ))}
-          </div>
+      {/* Max Runs */}
+      <div>
+        <div className="text-xs text-gray-500 uppercase tracking-wide mb-1.5">
+          Max Runs
         </div>
-      )}
+        <div className="flex gap-1">
+          {maxRunsOptions.map((n) => (
+            <button
+              key={n ?? "all"}
+              onClick={() => update({ maxRuns: n })}
+              className={toggleClass(activeMaxRuns === n)}
+            >
+              {n === null ? "All" : String(n)}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Sort Order */}
       <div>
