@@ -19,9 +19,10 @@ export function secondsToHMS(seconds: number): string {
 /** Convert m/s to min/mile pace string (e.g. "8:32") */
 export function mpsToMinPerMile(mps: number): string {
   if (mps === 0) return "--";
-  const secondsPerMile = 1609.344 / mps;
+  // Round before splitting so 59.5+ seconds carries into the minutes
+  const secondsPerMile = Math.round(1609.344 / mps);
   const mins = Math.floor(secondsPerMile / 60);
-  const secs = Math.round(secondsPerMile % 60);
+  const secs = secondsPerMile % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
@@ -43,9 +44,10 @@ export function metersToDistance(meters: number, unit: UnitSystem): string {
 export function mpsToMinPerUnit(mps: number, unit: UnitSystem): string {
   if (mps === 0) return "--";
   const metersPerUnit = unit === "imperial" ? 1609.344 : 1000;
-  const secondsPerUnit = metersPerUnit / mps;
+  // Round before splitting so 59.5+ seconds carries into the minutes
+  const secondsPerUnit = Math.round(metersPerUnit / mps);
   const mins = Math.floor(secondsPerUnit / 60);
-  const secs = Math.round(secondsPerUnit % 60);
+  const secs = secondsPerUnit % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 

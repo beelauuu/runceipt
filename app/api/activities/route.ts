@@ -29,8 +29,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Past year, plus a day of slack for timezone offsets
-  const after = Math.floor(Date.now() / 1000) - 366 * 24 * 60 * 60;
+  // 90 days by default; the full year only on request, since it can take several
+  // Strava calls. The extra day is slack for timezone offsets.
+  const days = req.nextUrl.searchParams.get("range") === "year" ? 366 : 90;
+  const after = Math.floor(Date.now() / 1000) - days * 24 * 60 * 60;
   let activities;
   try {
     activities = await fetchActivities(token, after);

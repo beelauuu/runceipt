@@ -7,12 +7,21 @@ import type { StravaActivity } from "@/lib/strava";
 import { RUN_SPORT_TYPES } from "@/lib/strava";
 import { ReceiptOptions, DEFAULT_OPTIONS } from "@/lib/receiptOptions";
 
+type YearStatus = "idle" | "loading" | "loaded" | "error";
+
+function runTypesIn(activities: StravaActivity[]): string[] {
+  return activities
+    .map((a) => a.sport_type)
+    .filter((t) => (RUN_SPORT_TYPES as readonly string[]).includes(t));
+}
+
 export default function ReceiptPage() {
   const [activities, setActivities] = useState<StravaActivity[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<ReceiptOptions>(DEFAULT_OPTIONS);
+  const [yearStatus, setYearStatus] = useState<YearStatus>("idle");
 
-  // Effect 1: Fetch activities (past year), seed sport types
+  // Effect 1: Fetch activities (past 3 months), seed sport types
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/activities", { signal: controller.signal })
@@ -22,12 +31,9 @@ export default function ReceiptPage() {
       })
       .then((data: StravaActivity[]) => {
         setActivities(data);
-        const runTypes = new Set(
-          data.map((a) => a.sport_type).filter((t) => (RUN_SPORT_TYPES as readonly string[]).includes(t))
-        );
         setOptions((prev) => ({
           ...prev,
-          enabledSportTypes: runTypes,
+          enabledSportTypes: new Set(runTypesIn(data)),
         }));
       })
       .catch((err: Error) => {
@@ -59,6 +65,38 @@ export default function ReceiptPage() {
       });
     return () => controller.abort();
   }, []);
+
+  // The full year is fetched only once someone picks it, to save Strava requests
+  async function loadYear() {
+    setYearStatus("loading");
+    try {
+      const res = await fetch("/api/activities?range=year");
+      if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
+      const data: StravaActivity[] = await res.json();
+      // Enable run types that first appear in the older data, leaving the
+      // user's choices for already-listed types alone
+      const known = new Set(activities?.map((a) => a.sport_type));
+      const newRunTypes = runTypesIn(data).filter((t) => !known.has(t));
+      setActivities(data);
+      setOptions((prev) => ({
+        ...prev,
+        enabledSportTypes: new Set([...prev.enabledSportTypes, ...newRunTypes]),
+      }));
+      setYearStatus("loaded");
+    } catch {
+      setYearStatus("error");
+    }
+  }
+
+  function handleOptionsChange(next: ReceiptOptions) {
+    const switchedToYear = next.dateRange === "year" && options.dateRange !== "year";
+    setOptions(next);
+    if (switchedToYear && (yearStatus === "idle" || yearStatus === "error")) {
+      loadYear();
+    }
+  }
+
+  const receiptReady = options.dateRange !== "year" || yearStatus === "loaded";
 
   async function renderCanvas() {
     const el = document.getElementById("receipt");
@@ -128,19 +166,21 @@ export default function ReceiptPage() {
           <ControlsPanel
             activities={activities}
             options={options}
-            onChange={setOptions}
+            onChange={handleOptionsChange}
           />
           <div className="flex gap-2">
             <button
               onClick={handleDownload}
-              className="flex-1 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-gray-800 transition-colors"
+              disabled={!receiptReady}
+              className="flex-1 rounded-full bg-black text-white px-6 py-3 font-semibold hover:bg-gray-800 transition-colors disabled:opacity-40"
             >
               Download
             </button>
             <button
               onClick={handleInstagramShare}
+              disabled={!receiptReady}
               title="Share to Instagram"
-              className="rounded-full px-4 py-3 font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-full px-4 py-3 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
               style={{
                 background: "linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)",
               }}
@@ -158,7 +198,20 @@ export default function ReceiptPage() {
 
         {/* Receipt — right column, captured for PNG */}
         <div className="lg:flex-1">
-          <Receipt activities={activities} options={options} />
+          {receiptReady ? (
+            <Receipt activities={activities} options={options} />
+          ) : yearStatus === "error" ? (
+            <div className="w-80 mx-auto p-6 text-center font-mono text-sm">
+              <p className="text-red-600">Couldn&apos;t load your past year.</p>
+              <button onClick={loadYear} className="mt-2 text-orange-500 underline">
+                Try again
+              </button>
+            </div>
+          ) : (
+            <p className="w-80 mx-auto p-6 text-center font-mono text-sm text-gray-500 animate-pulse">
+              Fetching your past year...
+            </p>
+          )}
         </div>
       </div>
     </main>
